@@ -1,0 +1,83 @@
+global:
+  environment: production
+
+replicaCount:
+  backend: 2
+  frontend: 2
+  vector: 2
+
+image:
+  backend:
+    repository: demo-log-management-backend
+    tag: latest
+    pullPolicy: IfNotPresent
+  frontend:
+    repository: demo-log-management-frontend
+    tag: latest
+    pullPolicy: IfNotPresent
+  vector:
+    repository: timberio/vector
+    tag: 0.44.0-alpine
+    pullPolicy: IfNotPresent
+
+service:
+  backend:
+    type: ClusterIP
+    port: 8000
+  frontend:
+    type: ClusterIP
+    port: 80
+  syslog:
+    type: LoadBalancer
+    port: 514
+    protocol: UDP
+  vectorHttp:
+    type: ClusterIP
+    port: 8686
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-body-size: "50m"
+    nginx.ingress.kubernetes.io/ssl-redirect: "true"
+  hosts:
+    - host: log-management.example.com
+      paths:
+        - path: /api
+          pathType: Prefix
+          service: backend
+        - path: /
+          pathType: Prefix
+          service: frontend
+  tls:
+    - secretName: log-management-tls
+      hosts:
+        - log-management.example.com
+
+postgresql:
+  enabled: true
+  auth:
+    username: log_management
+    password: change_me_in_production
+    database: log_management
+  primary:
+    persistence:
+      size: 50Gi
+
+resources:
+  backend:
+    limits:
+      cpu: 1000m
+      memory: 1Gi
+    requests:
+      cpu: 250m
+      memory: 256Mi
+  frontend:
+    limits:
+      cpu: 200m
+      memory: 256Mi
+    requests:
+      cpu: 50m
+      memory: 64Mi

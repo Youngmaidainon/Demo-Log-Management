@@ -1,0 +1,8 @@
+apiVersion: v2
+name: log-management
+description: Production Helm chart for Demo Log Management SIEM-lite Platform
+type: application
+version: 1.0.0
+appVersion: "1.0.0"
+maintainers:
+  - name: Youngmaidainon

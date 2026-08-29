@@ -64,7 +64,7 @@ make seed
 
 # Alternatively, run individual scripts:
 bash samples/send_syslog.sh
-python samples/post_logs.py
+uv run python samples/post_logs.py
 
 # Copy batch files for file watcher
 docker cp samples/aws_cloudtrail.json log_management-vector:/data/ingest/

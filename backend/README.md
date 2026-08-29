@@ -57,21 +57,20 @@ backend/
 
 ## Development & Local Run
 
-To run the backend standalone without Docker:
+To run the backend standalone without Docker using `uv`:
 
 ```bash
 # 1. Navigate to backend directory
 cd backend
 
-# 2. Install dependencies
-pip install .
-pip install pytest pytest-asyncio
+# 2. Install/sync dependencies (creates .venv automatically)
+uv sync
 
 # 3. Start local development server
-uvicorn main:app --host 0.0.0.0 --port 8000 --reload
+uv run uvicorn main:app --host 0.0.0.0 --port 8000 --reload
 
 # 4. Run tests
-pytest ../tests/ -v
+uv run pytest ../tests/ -v
 ```
 
 Swagger API documentation is available at `http://localhost:8000/api/docs`.

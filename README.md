@@ -66,23 +66,21 @@ docker cp samples/api_ingest.json log_management-vector:/data/ingest/
 
 ## Management Commands (`Makefile` / `run.sh`)
 
-The project provides both `Makefile` and `run.sh` for convenient operations. Run `make help` or `./run.sh` to see available commands:
+The project provides both `Makefile` and `run.sh` for convenient operations. Run `make help` or `./run.sh help` to see available commands:
 
 | Command (Make) | Command (Bash) | Description |
 |---|---|---|
-| `make help` | `./run.sh` | Show all available commands |
-| `make certs` | `./run.sh certs` | Generate self-signed TLS certificates |
+| `make` / `make all` | `./run.sh` / `./run.sh all` | **All-in-one**: Setup env, TLS certs, build & start all services |
+| `make help` | `./run.sh help` | Show all available commands |
 | `make env` | `./run.sh env` | Copy `.env.example` to `.env` |
+| `make certs` | `./run.sh certs` | Generate self-signed TLS certificates |
 | `make build` | `./run.sh build` | Build all Docker images |
 | `make run` | `./run.sh run` | Start all services (build + detached) |
 | `make down` | `./run.sh down` | Stop all services |
 | `make restart` | `./run.sh restart` | Restart all services |
 | `make logs` | `./run.sh logs` | Tail logs from all services |
-| `make logs-backend` | `./run.sh logs-backend` | Tail backend logs only |
-| `make logs-ingest` | `./run.sh logs-ingest` | Tail ingest logs only |
 | `make seed` | `./run.sh seed` | Send sample log data through all ingestion paths |
-| `make simulate` | `./run.sh simulate` | Start continuous log traffic simulator |
-| `make test` | `./run.sh test` | Run all integration tests |
+| `make test` | `./run.sh test` | Run unit tests via `uv` |
 | `make status` | `./run.sh status` | Show status of all services |
 | `make clean` | `./run.sh clean` | Remove all containers, images, volumes, and certs |
 
