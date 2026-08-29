@@ -1,6 +1,11 @@
 # Secrets
 .env*
 
+# Python
+.venv/
+__pycache__/
+*.pyc
+
 # Dependencies
 node_modules
 
