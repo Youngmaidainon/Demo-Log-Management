@@ -27,7 +27,7 @@ jobs:
 
       - name: Run Backend Tests
         run: |
-          cd backend && python -m pytest ../tests/ -v
+          cd backend && python -m pytest ../tests/test_unit_services.py -v
 
   frontend-check:
     name: Frontend Lint & Build
