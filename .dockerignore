@@ -1,0 +1,22 @@
+# Root .dockerignore
+.git
+.gitignore
+.github
+.venv
+venv/
+node_modules/
+dist/
+build/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+*.log
+docs/
+samples/
+*.md
+.env
+!.env.example

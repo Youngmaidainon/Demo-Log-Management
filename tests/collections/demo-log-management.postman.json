@@ -1,0 +1,157 @@
+{
+  "info": {
+    "name": "Demo Log Management API",
+    "description": "API collection for the Demo Log Management System",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "https://localhost", "type": "string"},
+    {"key": "token", "value": "", "type": "string"}
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login (Admin)",
+          "event": [{"listen": "test", "script": {"exec": ["var json = pm.response.json();", "pm.environment.set('token', json.access_token);", "pm.collectionVariables.set('token', json.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\": \"admin\", \"password\": \"admin\"}"}
+          }
+        },
+        {
+          "name": "Login (Viewer A)",
+          "event": [{"listen": "test", "script": {"exec": ["var json = pm.response.json();", "pm.collectionVariables.set('token', json.access_token);"]}}],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {"mode": "raw", "raw": "{\"username\": \"viewer_a\", \"password\": \"viewer\"}"}
+          }
+        },
+        {
+          "name": "Get Current User",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Ingest",
+      "item": [
+        {
+          "name": "Ingest Single Event",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/ingest",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"tenant\": \"demoA\",\n  \"source\": \"api\",\n  \"event_type\": \"app_login_failed\",\n  \"user\": \"alice\",\n  \"src_ip\": \"203.0.113.7\",\n  \"severity\": 7,\n  \"reason\": \"wrong_password\",\n  \"@timestamp\": \"2025-08-20T07:20:00Z\"\n}"}
+          }
+        },
+        {
+          "name": "Ingest Batch Events",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/ingest",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {"mode": "raw", "raw": "[\n  {\"tenant\":\"demoA\",\"source\":\"firewall\",\"event_type\":\"traffic_denied\",\"src_ip\":\"10.0.1.10\",\"dst_ip\":\"8.8.8.8\",\"action\":\"deny\",\"severity\":5,\"@timestamp\":\"2025-08-20T12:44:56Z\"},\n  {\"tenant\":\"demoB\",\"source\":\"aws\",\"event_type\":\"ConsoleLogin\",\"user\":\"admin\",\"severity\":3,\"@timestamp\":\"2025-08-20T09:10:00Z\"}\n]"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "Search",
+      "item": [
+        {
+          "name": "Search Logs",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/logs?page=1&page_size=20", "host": ["{{baseUrl}}"], "path": ["api", "logs"], "query": [{"key": "page", "value": "1"}, {"key": "page_size", "value": "20"}]},
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        },
+        {
+          "name": "Search by Source",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/logs?source=firewall", "host": ["{{baseUrl}}"], "path": ["api", "logs"], "query": [{"key": "source", "value": "firewall"}]},
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        },
+        {
+          "name": "Dashboard Summary",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/stats/summary",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        },
+        {
+          "name": "Timeline",
+          "request": {
+            "method": "GET",
+            "url": {"raw": "{{baseUrl}}/api/stats/timeline?interval=1h", "host": ["{{baseUrl}}"], "path": ["api", "stats", "timeline"], "query": [{"key": "interval", "value": "1h"}]},
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alerts",
+      "item": [
+        {
+          "name": "List Alerts",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/alerts",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        },
+        {
+          "name": "List Alert Rules",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/alerts/rules",
+            "header": [{"key": "Authorization", "value": "Bearer {{token}}"}]
+          }
+        },
+        {
+          "name": "Create Alert Rule",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/alerts/rules",
+            "header": [
+              {"key": "Content-Type", "value": "application/json"},
+              {"key": "Authorization", "value": "Bearer {{token}}"}
+            ],
+            "body": {"mode": "raw", "raw": "{\n  \"name\": \"SSH Brute Force\",\n  \"description\": \"Detect SSH brute force attempts\",\n  \"event_type\": \"traffic_denied\",\n  \"group_by_field\": \"src_ip\",\n  \"window_minutes\": 10,\n  \"threshold\": 10,\n  \"severity\": 7\n}"}
+          }
+        }
+      ]
+    },
+    {
+      "name": "System",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    }
+  ]
+}

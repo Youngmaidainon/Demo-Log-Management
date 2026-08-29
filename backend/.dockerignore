@@ -1,0 +1,14 @@
+# Backend .dockerignore
+.git
+.venv
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.pytest_cache/
+.coverage
+htmlcov/
+alembic/
+*.md
+.python-version

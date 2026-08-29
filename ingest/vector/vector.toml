@@ -1,0 +1,92 @@
+# ── Sources ──────────────────────────────────────────────────
+
+[sources.syslog_tcp_input]
+type = "syslog"
+address = "0.0.0.0:514"
+mode = "tcp"
+
+[sources.syslog_udp_input]
+type = "syslog"
+address = "0.0.0.0:514"
+mode = "udp"
+
+[sources.http_input]
+type = "http_server"
+address = "0.0.0.0:8686"
+strict_path = false
+
+[sources.file_input]
+type = "file"
+include = ["/data/ingest/*.json", "/data/ingest/*.ndjson", "/data/ingest/*.log"]
+read_from = "beginning"
+
+# Use device_and_inode to avoid fingerprint collisions on small similar files.
+[sources.file_input.fingerprint]
+strategy = "device_and_inode"
+
+# ── Transforms ───────────────────────────────────────────────
+
+[transforms.light_parse]
+type = "remap"
+inputs = ["syslog_tcp_input", "syslog_udp_input", "http_input", "file_input"]
+source = '''
+  # Parse JSON from raw string payloads (file lines, http_server body)
+  if exists(.message) {
+    parsed, err = parse_json(.message)
+    if err == null {
+      . = merge!(., parsed)
+      del(.message)
+    }
+  }
+
+  # Add identifier that this came from Vector
+  tags = array(.tags) ?? []
+  ._tags = push(tags, "vector")
+
+  # Extract timestamp or default to now
+  if !exists(.@timestamp) {
+    if exists(.timestamp) {
+      .@timestamp = .timestamp
+    } else {
+      .@timestamp = now()
+    }
+  }
+
+  # Remove Vector's auto-injected receive timestamp so it doesn't break exact-match payload hashing
+  del(.timestamp)
+
+  # If this came from the syslog source, place the raw syslog line into the "raw" field
+  # for the backend to parse (our python backend syslog parser expects it there or as the whole payload)
+  if .source_type == "syslog" {
+    .raw = .message
+    .source = "network" # default source type for syslog
+  }
+'''
+
+# ── Sinks ────────────────────────────────────────────────────
+
+[sinks.fastapi_sink]
+type = "http"
+inputs = ["light_parse"]
+uri = "http://backend:8000/api/ingest/vector"
+encoding.codec = "json"
+request.headers."X-Vector-Token" = "${VECTOR_TOKEN:-super-secret-vector-token}"
+
+[sinks.fastapi_sink.batch]
+max_events = 100
+timeout_secs = 5
+
+[sources.internal_metrics]
+type = "internal_metrics"
+
+[sinks.fastapi_metrics]
+type = "http"
+inputs = ["internal_metrics"]
+uri = "http://backend:8000/api/ingest/metrics/vector"
+encoding.codec = "json"
+request.headers."X-Vector-Token" = "${VECTOR_TOKEN:-super-secret-vector-token}"
+
+[sinks.fastapi_metrics.batch]
+max_events = 100
+timeout_secs = 5
+

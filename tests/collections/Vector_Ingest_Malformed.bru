@@ -1,0 +1,24 @@
+meta {
+  name: Vector Ingest Malformed Payload
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:8000/api/ingest/vector
+  body: text
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Vector-Token: super-secret-vector-token
+}
+
+body:text {
+  this is not valid json
+}
+
+assert {
+  res.status: eq 400
+}

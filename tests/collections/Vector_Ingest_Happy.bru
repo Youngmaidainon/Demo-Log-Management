@@ -1,0 +1,33 @@
+meta {
+  name: Vector Ingest Happy Path
+  type: http
+  seq: 1
+}
+
+post {
+  url: http://localhost:8000/api/ingest/vector
+  body: json
+  auth: none
+}
+
+headers {
+  Content-Type: application/json
+  X-Vector-Token: super-secret-vector-token
+}
+
+body:json {
+  [
+    {
+      "source": "firewall",
+      "event_type": "traffic_denied",
+      "src_ip": "10.0.1.10",
+      "severity": 5,
+      "@timestamp": "2025-08-20T12:44:56Z"
+    }
+  ]
+}
+
+assert {
+  res.status: eq 200
+  res.body.status: eq "ok"
+}

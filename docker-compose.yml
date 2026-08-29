@@ -1,0 +1,103 @@
+# ─────────────────────────────────────────────────────────────
+# Demo Log Management System — Docker Compose (Appliance Mode)
+# ─────────────────────────────────────────────────────────────
+
+services:
+  # ── PostgreSQL 17 ──────────────────────────────────────────
+  postgres:
+    image: postgres:17-alpine
+    container_name: log_management-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-log_management}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change_me_in_production}
+      POSTGRES_DB: ${POSTGRES_DB:-log_management}
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-log_management}" ]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks:
+      - log_management
+
+  # ── Backend API (FastAPI) ──────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: log_management-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+    depends_on:
+      postgres:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    networks:
+      - log_management
+
+
+  # ── Frontend (React) ───────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: log_management-frontend
+    restart: unless-stopped
+    networks:
+      - log_management
+
+  # ── Nginx (Reverse Proxy + TLS) ────────────────────────────
+  nginx:
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    container_name: log_management-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/certs:/etc/nginx/certs
+    networks:
+      - log_management
+  # ── Vector (Collector) ───────────────────────────────────────
+  vector:
+    image: timberio/vector:latest-alpine
+    container_name: log_management-vector
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      VECTOR_CONFIG: /etc/vector/vector.toml
+    volumes:
+      - ./ingest/vector/vector.toml:/etc/vector/vector.toml:ro
+      - ingest_data:/data/ingest
+    ports:
+      - "514:514/udp"
+      - "514:514/tcp"
+      - "8686:8686"
+    depends_on:
+      - backend
+    networks:
+      - log_management
+
+volumes:
+  pg_data:
+    driver: local
+  ingest_data:
+    driver: local
+
+networks:
+  log_management:
+    driver: bridge

@@ -1,0 +1,10 @@
+# Frontend .dockerignore
+.git
+node_modules
+dist
+dist-ssr
+*.local
+.vscode
+.idea
+*.log
+*.md
